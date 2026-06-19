@@ -7,6 +7,7 @@ import { isSupabaseConfigured } from './lib/supabase'
 import type { Note } from './types/note'
 import { useAuth } from './hooks/useAuth'
 import { Login } from './components/Login'
+import { NoteModal } from './components/NoteModal'
 
 function SetupScreen() {
   return (
@@ -40,6 +41,7 @@ function App() {
   const { user, loading: authLoading, signInWithGoogle, signOut } = useAuth()
   const { notes, loading: notesLoading, error, createNote, updateNote, deleteNote } = useNotes(user)
   const [editingNote, setEditingNote] = useState<Note | null>(null)
+  const [viewingNote, setViewingNote] = useState<Note | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -170,6 +172,7 @@ function App() {
               <NoteCard
                 key={note.id}
                 note={note}
+                onView={setViewingNote}
                 onEdit={setEditingNote}
                 onDelete={handleDelete}
                 deleting={deletingId === note.id}
@@ -178,6 +181,10 @@ function App() {
           </div>
         )}
       </main>
+
+      {viewingNote && (
+        <NoteModal note={viewingNote} onClose={() => setViewingNote(null)} />
+      )}
 
       <footer className="footer">
         <span>Powered by Supabase</span>

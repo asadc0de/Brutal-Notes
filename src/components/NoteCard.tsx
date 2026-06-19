@@ -2,12 +2,13 @@ import type { Note } from '../types/note'
 
 interface NoteCardProps {
   note: Note
+  onView: (note: Note) => void
   onEdit: (note: Note) => void
   onDelete: (id: string) => void
   deleting?: boolean
 }
 
-export function NoteCard({ note, onEdit, onDelete, deleting }: NoteCardProps) {
+export function NoteCard({ note, onView, onEdit, onDelete, deleting }: NoteCardProps) {
   const formattedDate = new Date(note.updated_at).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -17,12 +18,16 @@ export function NoteCard({ note, onEdit, onDelete, deleting }: NoteCardProps) {
   return (
     <article className="note-card">
       {note.image_url && (
-        <div className="note-card__image-wrap">
+        <div
+          className="note-card__image-wrap"
+          onClick={() => onView(note)}
+          style={{ cursor: 'pointer' }}
+        >
           <img src={note.image_url} alt={note.title} className="note-card__image" />
         </div>
       )}
 
-      <div className="note-card__body">
+      <div className="note-card__body" onClick={() => onView(note)} style={{ cursor: 'pointer' }}>
         <div className="note-card__meta">
           <span className="note-card__date">{formattedDate}</span>
         </div>
