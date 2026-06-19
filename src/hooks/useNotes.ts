@@ -108,6 +108,7 @@ export function useNotes(user: User | null) {
     input: NoteUpdate,
     imageFiles: File[] = [],
     retainedImageUrls?: string[],
+    removedImageUrls: string[] = [],
     removeImage?: boolean,
   ) => {
     if (!supabase || !user) throw new Error('Authentication required')
@@ -120,8 +121,13 @@ export function useNotes(user: User | null) {
     if (removeImage) {
       await deleteImages(existingImageUrls)
       image_urls = []
-    } else if (imageFiles.length) {
-      image_urls = [...image_urls, ...(await uploadImages(imageFiles))].slice(0, 4)
+    } else {
+      if (removedImageUrls.length) {
+        await deleteImages(removedImageUrls)
+      }
+      if (imageFiles.length) {
+        image_urls = [...image_urls, ...(await uploadImages(imageFiles))].slice(0, 4)
+      }
     }
 
     const { data, error: updateError } = await supabase

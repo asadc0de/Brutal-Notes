@@ -96,12 +96,20 @@ function App() {
     content: string,
     imageFiles: File[],
     retainedImageUrls: string[],
+    removedImageUrls: string[],
     removeImage: boolean,
   ) => {
     if (!editingNote) return
     setSubmitting(true)
     try {
-      await updateNote(editingNote.id, { title, content }, imageFiles, retainedImageUrls, removeImage)
+      await updateNote(
+        editingNote.id,
+        { title, content },
+        imageFiles,
+        retainedImageUrls,
+        removedImageUrls,
+        removeImage,
+      )
       setEditingNote(null)
     } finally {
       setSubmitting(false)
