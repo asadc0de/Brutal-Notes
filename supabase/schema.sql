@@ -1,5 +1,7 @@
 -- Run this in your Supabase SQL Editor (Dashboard > SQL > New query)
 
+create extension if not exists pgcrypto;
+
 -- Notes table
 create table if not exists public.notes (
   id uuid primary key default gen_random_uuid(),
@@ -7,9 +9,43 @@ create table if not exists public.notes (
   title text not null,
   content text not null,
   image_url text,
+  image_urls text[] not null default '{}',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Ensure existing projects also get a unique UUID for every note.
+alter table public.notes
+  add column if not exists id uuid;
+
+alter table public.notes
+  add column if not exists image_urls text[] not null default '{}';
+
+update public.notes
+set id = gen_random_uuid()
+where id is null;
+
+update public.notes
+set image_urls = array[image_url]
+where image_url is not null
+  and cardinality(image_urls) = 0;
+
+alter table public.notes
+  alter column id set default gen_random_uuid(),
+  alter column id set not null;
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.notes'::regclass
+      and contype = 'p'
+  ) then
+    alter table public.notes add constraint notes_pkey primary key (id);
+  end if;
+end;
+$$;
 
 -- Auto-update updated_at on row change
 create or replace function public.handle_updated_at()
@@ -60,6 +96,11 @@ values ('note-images', 'note-images', true)
 on conflict (id) do nothing;
 
 -- Storage policies
+drop policy if exists "Public read note images" on storage.objects;
+drop policy if exists "Authenticated upload note images" on storage.objects;
+drop policy if exists "Authenticated delete note images" on storage.objects;
+drop policy if exists "Authenticated update note images" on storage.objects;
+
 create policy "Public read note images"
   on storage.objects for select
   using (bucket_id = 'note-images');
@@ -75,3 +116,6 @@ create policy "Authenticated delete note images"
 create policy "Authenticated update note images"
   on storage.objects for update
   using (bucket_id = 'note-images' and auth.role() = 'authenticated');
+
+-- Refresh Supabase API schema cache after column/policy changes.
+select pg_notify('pgrst', 'reload schema');

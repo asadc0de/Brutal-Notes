@@ -1,3 +1,4 @@
+import { sanitizeNoteHtml } from '../lib/noteContent'
 import type { Note } from '../types/note'
 
 interface NoteCardProps {
@@ -9,6 +10,8 @@ interface NoteCardProps {
 }
 
 export function NoteCard({ note, onView, onEdit, onDelete, deleting }: NoteCardProps) {
+  const imageUrls = note.image_urls?.length ? note.image_urls : note.image_url ? [note.image_url] : []
+  const contentHtml = sanitizeNoteHtml(note.content)
   const formattedDate = new Date(note.updated_at).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -17,13 +20,20 @@ export function NoteCard({ note, onView, onEdit, onDelete, deleting }: NoteCardP
 
   return (
     <article className="note-card">
-      {note.image_url && (
+      {imageUrls.length > 0 && (
         <div
-          className="note-card__image-wrap"
+          className={`note-card__image-grid note-card__image-grid--${Math.min(imageUrls.length, 4)}`}
           onClick={() => onView(note)}
           style={{ cursor: 'pointer' }}
         >
-          <img src={note.image_url} alt={note.title} className="note-card__image" />
+          {imageUrls.slice(0, 4).map((imageUrl, index) => (
+            <img
+              key={imageUrl}
+              src={imageUrl}
+              alt={`${note.title} ${index + 1}`}
+              className="note-card__image"
+            />
+          ))}
         </div>
       )}
 
@@ -32,7 +42,10 @@ export function NoteCard({ note, onView, onEdit, onDelete, deleting }: NoteCardP
           <span className="note-card__date">{formattedDate}</span>
         </div>
         <h2 className="note-card__title">{note.title}</h2>
-        <p className="note-card__content">{note.content}</p>
+        <div
+          className="note-card__content"
+          dangerouslySetInnerHTML={{ __html: contentHtml }}
+        />
       </div>
 
       <div className="note-card__actions">

@@ -79,12 +79,12 @@ function App() {
   const handleCreate = async (
     title: string,
     content: string,
-    imageFile: File | null,
-    _removeImage: boolean,
+    imageFiles: File[],
+    _retainedImageUrls: string[],
   ) => {
     setSubmitting(true)
     try {
-      await createNote({ title, content }, imageFile)
+      await createNote({ title, content }, imageFiles)
       setShowForm(false)
     } finally {
       setSubmitting(false)
@@ -94,13 +94,14 @@ function App() {
   const handleUpdate = async (
     title: string,
     content: string,
-    imageFile: File | null,
+    imageFiles: File[],
+    retainedImageUrls: string[],
     removeImage: boolean,
   ) => {
     if (!editingNote) return
     setSubmitting(true)
     try {
-      await updateNote(editingNote.id, { title, content }, imageFile, removeImage)
+      await updateNote(editingNote.id, { title, content }, imageFiles, retainedImageUrls, removeImage)
       setEditingNote(null)
     } finally {
       setSubmitting(false)

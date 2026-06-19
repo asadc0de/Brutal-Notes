@@ -37,6 +37,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+input,
+textarea,
+select,
+button,
+[contenteditable='true'] {
+  outline: none;
+}
+
 #root {
   min-height: 100vh;
 }
@@ -342,6 +350,86 @@ body {
   min-height: 120px;
 }
 
+.editor {
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  overflow: hidden;
+}
+
+.editor:focus-within {
+  box-shadow: inset 0 0 0 2px var(--purple);
+}
+
+.editor__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  padding: 0.6rem;
+  border-bottom: var(--border);
+  background: var(--green);
+}
+
+.editor__tool,
+.editor__select {
+  min-height: 2.25rem;
+  border: 2px solid var(--black);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--black);
+  font-family: var(--font);
+  font-size: 0.85rem;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 var(--black);
+}
+
+.editor__tool {
+  width: 2.4rem;
+  padding: 0;
+  cursor: pointer;
+}
+
+.editor__tool--italic {
+  font-style: italic;
+}
+
+.editor__select {
+  padding: 0 0.55rem;
+}
+
+.editor__surface {
+  min-height: 150px;
+  padding: 0.85rem 1rem;
+  outline: none;
+  font-size: 1rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.editor__surface:empty::before {
+  content: attr(data-placeholder);
+  color: #999999;
+}
+
+.editor__surface ul,
+.editor__surface ol,
+.note-card__content ul,
+.note-card__content ol,
+.modal-text ul,
+.modal-text ol {
+  padding-left: 1.35rem;
+}
+
+.editor__surface p,
+.editor__surface div,
+.note-card__content p,
+.note-card__content div,
+.modal-text p,
+.modal-text div {
+  margin-bottom: 0.45rem;
+}
+
 .image-upload {
   display: flex;
   gap: 0.75rem;
@@ -353,13 +441,20 @@ body {
 }
 
 .image-upload__preview {
-  margin-top: 1rem;
   border: var(--border);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow);
-  max-width: 320px;
+  aspect-ratio: 1;
   overflow: hidden;
   transition: transform var(--ease), box-shadow var(--ease);
+}
+
+.image-upload__preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+  max-width: 520px;
 }
 
 .image-upload__preview:hover {
@@ -370,7 +465,8 @@ body {
 .image-upload__preview img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
   transition: transform 0.25s ease;
 }
 
@@ -397,6 +493,7 @@ body {
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
+  height: 430px;
   overflow: hidden;
   transition: transform var(--ease), box-shadow var(--ease);
 }
@@ -422,15 +519,40 @@ body {
   background: var(--yellow);
 }
 
-.note-card__image-wrap {
+.note-card__image-grid {
   border-bottom: var(--border);
+  display: grid;
+  flex: 0 0 200px;
+  gap: 0.45rem;
+  height: 200px;
   overflow: hidden;
-  max-height: 200px;
+  padding: 0.45rem;
+}
+
+.note-card__image-grid--1 {
+  grid-template-columns: 1fr;
+}
+
+.note-card__image-grid--2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.note-card__image-grid--3,
+.note-card__image-grid--4 {
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+}
+
+.note-card__image-grid--3 .note-card__image:first-child {
+  grid-row: span 2;
 }
 
 .note-card__image {
+  border: var(--border);
+  border-radius: 8px;
   width: 100%;
-  height: 200px;
+  height: 100%;
+  min-height: 0;
   object-fit: cover;
   display: block;
   transition: transform 0.25s ease;
@@ -443,6 +565,8 @@ body {
 .note-card__body {
   padding: 1.25rem;
   flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .note-card__meta {
@@ -463,18 +587,32 @@ body {
   font-size: 1.1rem;
   font-weight: 700;
   margin-bottom: 0.75rem;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   word-break: break-word;
 }
 
 .note-card__content {
   font-size: 0.9rem;
+  display: -webkit-box;
+  overflow: hidden;
   white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
   word-break: break-word;
   color: var(--text-muted);
 }
 
+.note-card__content * {
+  font-size: inherit;
+  line-height: inherit;
+}
+
 .note-card__actions {
   display: flex;
+  flex: 0 0 auto;
   gap: 0.5rem;
   padding: 1rem 1.25rem;
   border-top: var(--border);
@@ -760,46 +898,56 @@ body {
 
 @media (min-width: 769px) {
   .modal-content.has-image {
-    flex-direction: row;
+    flex-direction: column;
   }
 
   .modal-image-wrap {
-    width: 45%;
-    height: 100%;
-    border-right: var(--border);
+    width: 100%;
+    height: 58%;
+    border-right: none;
+    border-bottom: var(--border);
   }
 
   .modal-details {
-    width: 55%;
-    height: 100%;
+    width: 100%;
+    height: 42%;
   }
 }
 
 .modal-image-wrap {
   width: 100%;
-  height: 40%;
+  height: 52%;
   border-bottom: var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
   position: relative;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 @media (min-width: 769px) {
   .modal-image-wrap {
-    height: 100%;
-    border-bottom: none;
+    border-bottom: var(--border);
   }
 }
 
 .modal-image {
+  border: var(--border);
+  border-radius: 10px;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  flex: 0 0 100%;
+  object-fit: contain;
+  background: var(--white);
+  cursor: zoom-in;
   display: block;
+  min-height: 0;
 }
 
 .modal-details {
   width: 100%;
-  height: 60%;
+  height: 48%;
   display: flex;
   flex-direction: column;
   padding: 2.5rem;
@@ -809,9 +957,43 @@ body {
 
 @media (min-width: 769px) {
   .modal-details {
-    height: 100%;
     padding: 3.5rem;
   }
+}
+
+.image-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.88);
+  cursor: zoom-out;
+}
+
+.image-lightbox__close {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1210;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50% !important;
+  padding: 0 !important;
+}
+
+.image-lightbox__image {
+  width: 100%;
+  height: 100%;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+  object-fit: contain;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  cursor: default;
 }
 
 .modal-meta {
@@ -865,6 +1047,13 @@ body {
   white-space: pre-wrap;
   word-break: break-word;
   color: var(--text-muted);
+}
+
+.modal-text strong,
+.modal-text b,
+.note-card__content strong,
+.note-card__content b {
+  color: var(--black);
 }
 
 /* Animations */

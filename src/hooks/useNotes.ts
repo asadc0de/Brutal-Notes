@@ -36,6 +36,12 @@ export function useNotes(user: User | null) {
     fetchNotes()
   }, [fetchNotes])
 
+  const getNoteImageUrls = (note: Note | null | undefined): string[] => {
+    if (!note) return []
+    if (note.image_urls?.length) return note.image_urls
+    return note.image_url ? [note.image_url] : []
+  }
+
   const uploadImage = async (file: File): Promise<string> => {
     if (!supabase || !user) throw new Error('Authentication required')
 
@@ -52,6 +58,11 @@ export function useNotes(user: User | null) {
     return data.publicUrl
   }
 
+  const uploadImages = async (files: File[]): Promise<string[]> => {
+    if (files.length > 4) throw new Error('You can add up to 4 images per note')
+    return Promise.all(files.map(uploadImage))
+  }
+
   const deleteImage = async (imageUrl: string | null) => {
     if (!supabase || !imageUrl) return
 
@@ -63,19 +74,23 @@ export function useNotes(user: User | null) {
     await supabase.storage.from(NOTE_IMAGES_BUCKET).remove([path])
   }
 
-  const createNote = async (input: NoteInsert, imageFile?: File | null) => {
+  const deleteImages = async (imageUrls: string[]) => {
+    await Promise.all(imageUrls.map((imageUrl) => deleteImage(imageUrl)))
+  }
+
+  const createNote = async (input: NoteInsert, imageFiles: File[] = [], retainedImageUrls: string[] = []) => {
     if (!supabase || !user) throw new Error('Authentication required')
 
     setError(null)
-    let image_url = input.image_url ?? null
+    let image_urls = input.image_urls ?? retainedImageUrls
 
-    if (imageFile) {
-      image_url = await uploadImage(imageFile)
+    if (imageFiles.length) {
+      image_urls = [...image_urls, ...(await uploadImages(imageFiles))].slice(0, 4)
     }
 
     const { data, error: createError } = await supabase
       .from('notes')
-      .insert({ ...input, image_url, user_id: user.id })
+      .insert({ ...input, image_url: image_urls[0] ?? null, image_urls, user_id: user.id })
       .select()
       .single()
 
@@ -91,28 +106,27 @@ export function useNotes(user: User | null) {
   const updateNote = async (
     id: string,
     input: NoteUpdate,
-    imageFile?: File | null,
+    imageFiles: File[] = [],
+    retainedImageUrls?: string[],
     removeImage?: boolean,
   ) => {
     if (!supabase || !user) throw new Error('Authentication required')
 
     setError(null)
     const existing = notes.find((n) => n.id === id)
-    let image_url = input.image_url ?? existing?.image_url ?? null
+    const existingImageUrls = getNoteImageUrls(existing)
+    let image_urls = input.image_urls ?? retainedImageUrls ?? existingImageUrls
 
-    if (removeImage && existing?.image_url) {
-      await deleteImage(existing.image_url)
-      image_url = null
-    } else if (imageFile) {
-      if (existing?.image_url) {
-        await deleteImage(existing.image_url)
-      }
-      image_url = await uploadImage(imageFile)
+    if (removeImage) {
+      await deleteImages(existingImageUrls)
+      image_urls = []
+    } else if (imageFiles.length) {
+      image_urls = [...image_urls, ...(await uploadImages(imageFiles))].slice(0, 4)
     }
 
     const { data, error: updateError } = await supabase
       .from('notes')
-      .update({ ...input, image_url })
+      .update({ ...input, image_url: image_urls[0] ?? null, image_urls })
       .eq('id', id)
       .select()
       .single()
@@ -139,9 +153,7 @@ export function useNotes(user: User | null) {
       throw deleteError
     }
 
-    if (existing?.image_url) {
-      await deleteImage(existing.image_url)
-    }
+    await deleteImages(getNoteImageUrls(existing))
 
     setNotes((prev) => prev.filter((n) => n.id !== id))
   }

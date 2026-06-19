@@ -1,3 +1,5 @@
+import { useEffect, useState, type MouseEvent } from 'react'
+import { sanitizeNoteHtml } from '../lib/noteContent'
 import type { Note } from '../types/note'
 
 interface NoteModalProps {
@@ -6,6 +8,9 @@ interface NoteModalProps {
 }
 
 export function NoteModal({ note, onClose }: NoteModalProps) {
+  const imageUrls = note.image_urls?.length ? note.image_urls : note.image_url ? [note.image_url] : []
+  const contentHtml = sanitizeNoteHtml(note.content)
+  const [expandedImageUrl, setExpandedImageUrl] = useState<string | null>(null)
   const formattedDate = new Date(note.updated_at).toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
@@ -14,8 +19,17 @@ export function NoteModal({ note, onClose }: NoteModalProps) {
     minute: '2-digit',
   })
 
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [])
+
   // Prevent clicks inside the modal card from closing it
-  const handleCardClick = (e: React.MouseEvent) => {
+  const handleCardClick = (e: MouseEvent) => {
     e.stopPropagation()
   }
 
@@ -31,10 +45,18 @@ export function NoteModal({ note, onClose }: NoteModalProps) {
           ✕
         </button>
 
-        <div className={`modal-content ${note.image_url ? 'has-image' : ''}`}>
-          {note.image_url && (
+        <div className={`modal-content ${imageUrls.length ? 'has-image' : ''}`}>
+          {imageUrls.length > 0 && (
             <div className="modal-image-wrap">
-              <img src={note.image_url} alt={note.title} className="modal-image" />
+              {imageUrls.slice(0, 4).map((imageUrl, index) => (
+                <img
+                  key={imageUrl}
+                  src={imageUrl}
+                  alt={`${note.title} ${index + 1}`}
+                  className="modal-image"
+                  onClick={() => setExpandedImageUrl(imageUrl)}
+                />
+              ))}
             </div>
           )}
 
@@ -44,11 +66,33 @@ export function NoteModal({ note, onClose }: NoteModalProps) {
             </div>
             <h2 className="modal-title">{note.title}</h2>
             <div className="modal-body-scroll">
-              <p className="modal-text">{note.content}</p>
+              <div
+                className="modal-text"
+                dangerouslySetInnerHTML={{ __html: contentHtml }}
+              />
             </div>
           </div>
         </div>
       </div>
+
+      {expandedImageUrl && (
+        <div className="image-lightbox" onClick={() => setExpandedImageUrl(null)}>
+          <button
+            type="button"
+            className="btn btn--danger image-lightbox__close"
+            onClick={() => setExpandedImageUrl(null)}
+            aria-label="Close image"
+          >
+            âœ•
+          </button>
+          <img
+            src={expandedImageUrl}
+            alt={note.title}
+            className="image-lightbox__image"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   )
 }
